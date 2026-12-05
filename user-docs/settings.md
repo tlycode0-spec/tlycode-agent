@@ -233,6 +233,19 @@ Set the verbosity of debug logs:
 - **Debug** — detailed debug output
 - **Trace** — everything, including throttling and scroll events
 
+## Logs and Crash Reports
+
+- **Log to file** writes the app's log to `tlycode.log` in the app data directory (on macOS `~/Library/Application Support/com.tlycode.agent/`). Every line has the date and local time. The last four runs are kept (`tlycode.log`, `.1`–`.3`); a run whose log grows past 10 MB is rotated as well.
+- **Crashes** are always recorded, whether file logging is on or not, in `panic.log` with the time, app version, thread and backtrace:
+  - macOS: `~/Library/Logs/TlyCode Agent/panic.log` (also shown by Console.app under *Log Reports*),
+  - Windows: `%APPDATA%\com.tlycode.agent\logs\panic.log`,
+  - Linux: `~/.local/share/com.tlycode.agent/logs/panic.log`,
+  - server mode: `<data dir>/logs/panic.log`.
+
+  The file is rotated at 1 MB (three files kept). On macOS the last Objective-C exception before the crash is part of the entry.
+- **After a crash** the next start shows *The app crashed last time* in the bottom right corner. **Show detail** opens the entry with **Copy** and **Report a bug** (the bug report form, prefilled). **Dismiss** hides the notice; `panic.log` stays.
+- macOS keeps its own crash report too: `~/Library/Logs/DiagnosticReports/tlycode-agent-*.ips` (Console.app → *Crash Reports*). Attach it together with `panic.log` when reporting a crash.
+
 ## Environment Variables
 
 Define environment variables that will be set when Claude runs commands:
