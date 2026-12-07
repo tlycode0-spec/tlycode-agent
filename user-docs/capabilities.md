@@ -223,12 +223,43 @@ JSON"), the chip next to it picks the program.
 | Result | — (it is drawn) | `output = …` or `window.CAPABILITY_OUTPUT = …`; a string as it is, anything else as JSON, nothing set = empty |
 | Where it runs | a sandboxed frame in the chat | the backend (desktop and server alike, with no window open) |
 | May | load scripts, styles, fonts and images over https (a chart library from a CDN) | use the language: `JSON`, `Math`, `Date`, `RegExp`… |
-| May not | reach the chat, its storage or the app; send data anywhere (`fetch`, forms, WebSocket) | read or write files, use the network, start processes, `import` modules; run longer than **2 s** or take more than **32 MB** |
+| May not | reach the chat, its storage or the app; send data anywhere itself (`fetch`, forms, WebSocket) — only through `tly` | start processes, `import` modules; run longer than **2 s** or take more than **32 MB**; files and network only through `tly` |
 
 The input is text: parse it with `JSON.parse` inside a `try`, since a small
 model's JSON is not always clean. The app's or script's **description** goes to
 the model with the step, so say there what input it expects ("a JSON array of
 `{label, value}`").
+
+### Permissions and the `tly` API
+
+An app and a script both get a global **`tly`**: HTTP requests to a REST API
+and writing a file into the project. What a program may do is set in its
+editor under **Permissions**, and saved with it. A new program may do nothing.
+
+- **HTTP requests**: `tly.http.request / get / post`. Under it, **Allowed
+  hosts** (chips; a pasted URL keeps its host): empty means every public host,
+  `*.example.com` its subdomains. `localhost` and the local network only when
+  listed, and never in the cloud. `{{env.NAME}}` in a URL or a header is the
+  value from the project's `.env`, for a listed host only.
+- **Write files**: `tly.fs.writeFile(path, text, {append, root})`. Into the
+  chat's worktree (else the project folder); `root: "project"` always into the
+  project. `..`, an absolute path, `.git` and symlinks out are refused.
+
+Nothing asks while it runs: what the permissions allow, the program does, also
+in an unattended run. A failure is a thrown `TlyError` with a `code`
+(`forbidden`, `timeout`, `network`, `too_large`, `path_outside`,
+`no_worktree`, `invalid`); an HTTP 4xx / 5xx is an answer with `ok: false`.
+The editor's **tly API cheat sheet** (under the code) shows the calls.
+
+- An **app** calls `tly` through the chat around its frame, which asks the
+  backend; the backend reads the app's **saved** permissions, so an app cannot
+  grant itself more. In the chat it writes into that chat's worktree; the
+  editor's preview has no worktree (`root: "worktree"` is `no_worktree`) and
+  uses the saved permissions — save a change to try it there.
+- A **script**'s test run in the editor uses the permissions as they are being
+  edited.
+
+The full contract is in `docs/program-api.md`.
 
 ### Without and with parameters
 
